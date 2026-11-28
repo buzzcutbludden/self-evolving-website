@@ -121,6 +121,86 @@ textarea {
   margin-bottom: 1rem;
 }
 
+.game-section {
+  background: rgba(30, 41, 59, 0.65);
+  padding: 2rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  margin-bottom: 2rem;
+  text-align: center;
+}
+
+.game-section h2 {
+  margin-bottom: 0.5rem;
+  color: var(--primary);
+}
+
+.game-section > p {
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+.game-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+#snakeCanvas {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  max-width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.game-info {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.game-info span {
+  color: var(--muted);
+}
+
+.game-info strong {
+  color: var(--text);
+}
+
+.dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.dpad > div {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.dpad button {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.dpad button:active {
+  background: var(--primary);
+}
+
 footer {
   text-align: center;
   padding: 2rem 0;
