@@ -104,15 +104,22 @@
     function okResponse(body) { return { ok: true, status: 200, json: async () => body }; }
 
     async function apiCall(url, options = {}) {
+      const route = url
+        .replace('/.netlify/functions/status', '/api/agent/status')
+        .replace('/.netlify/functions/get-feedback', '/api/feedback')
+        .replace('/.netlify/functions/history', '/api/agent/history')
+        .replace('/.netlify/functions/versions', '/api/agent/versions')
+        .replace('/.netlify/functions/agent', '/api/agent/improve')
+        .replace('/.netlify/functions/rollback', '/api/agent/rollback');
       if (IS_MIRROR) {
-        if (url === '/api/agent/status' || url === '/api/feedback' || url === '/api/agent/history') {
+        if (route === '/api/agent/status' || route === '/api/feedback' || route === '/api/agent/history') {
           const [state, feedback, history] = await Promise.all([
             rawJSON('data/agent-state.json'),
             rawJSON('data/feedback.json'),
             rawJSON('data/history.json')
           ]);
-          if (url === '/api/feedback') return okResponse(feedback || []);
-          if (url === '/api/agent/history') return okResponse((history || []).reverse());
+          if (route === '/api/feedback') return okResponse(feedback || []);
+          if (route === '/api/agent/history') return okResponse((history || []).reverse());
           return okResponse({
             running: /analyzing|consulting|testing|deploying/i.test((state || {}).currentTask || ''),
             lastRun: (state || {}).lastRun || null,
@@ -122,12 +129,12 @@
             version: (state || {}).version || null
           });
         }
-        if (url === '/api/agent/versions') {
+        if (route === '/api/agent/versions') {
           const history = await rawJSON('data/history.json') || [];
           const versions = [...new Set(history.map(h => h.version).filter(Boolean))];
           return okResponse(versions);
         }
-        if (url === '/api/agent/improve') {
+        if (route === '/api/agent/improve') {
           // Mirror is read-only: trigger the shared backend through a simple POST.
           const token = encodeURIComponent(sessionStorage.getItem('adminToken') || '');
           await fetch('https://self-evolving-website.netlify.app/.netlify/functions/agent?token=' + token, {
@@ -136,7 +143,7 @@
           });
           return okResponse({ success: true, message: 'Agent triggered' });
         }
-        if (url === '/api/agent/rollback') {
+        if (route === '/api/agent/rollback') {
           const body = JSON.parse(options.body || '{}');
           const token = encodeURIComponent(sessionStorage.getItem('adminToken') || '');
           await fetch('https://self-evolving-website.netlify.app/.netlify/functions/rollback?token=' + token, {
