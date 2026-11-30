@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self-Evolving Website</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <h1>Self-Evolving Website</h1>
+      <p>This website improves itself based on your feedback. An AI agent reads your suggestions and modifies this page in real-time.</p>
+      <a href="#feedback" class="btn">Share Your Feedback</a>
+    </header>
+    
+    <section class="features">
+      <div class="card">
+        <h3>Autonomous AI</h3>
+        <p>An AI agent continuously analyzes visitor feedback and implements improvements directly to the source code.</p>
+      </div>
+      <div class="card">
+        <h3>Real-time Evolution</h3>
+        <p>The website's HTML, CSS and JavaScript are modified based on what you ask for.</p>
+      </div>
+      <div class="card">
+        <h3>Version Control</h3>
+        <p>Every change is backed up and can be rolled back if something goes wrong.</p>
+      </div>
+    </section>
+    
+    <section id="game" class="game-section">
+      <h2>Snake Game</h2>
+      <p>Use arrow keys or WASD to play. On mobile, use the buttons below.</p>
+      <div class="game-wrap">
+        <canvas id="snakeCanvas" width="400" height="400"></canvas>
+        <div class="game-info">
+          <span>Score: <strong id="snakeScore">0</strong></span>
+          <span>Best: <strong id="snakeBest">0</strong></span>
+          <button id="snakeStart" class="btn">Start / Restart</button>
+        </div>
+        <div class="dpad">
+          <button data-dir="up">&#9650;</button>
+          <div>
+            <button data-dir="left">&#9664;</button>
+            <button data-dir="down">&#9660;</button>
+            <button data-dir="right">&#9654;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <section id="feedback" class="feedback-section">
+      <h2>Help Us Improve</h2>
+      <form id="feedbackForm">
+        <div class="form-row">
+          <input type="text" id="name" placeholder="Your name (optional)">
+          <input type="email" id="email" placeholder="Email (optional)">
+        </div>
+        <select id="category">
+          <option value="general">General Feedback</option>
+          <option value="bug">Report a Bug</option>
+          <option value="feature">Request a Feature</option>
+          <option value="design">Design Improvement</option>
+          <option value="performance">Performance</option>
+        </select>
+        <textarea id="message" placeholder="What would you like to see improved?" required></textarea>
+        <button type="submit" class="btn">Submit Feedback</button>
+      </form>
+    </section>
+    
+    <footer>
+      <p>Powered by an autonomous AI agent. <a href="/admin.html">Agent Dashboard</a></p>
+    </footer>
+  </div>
+  
+  <script>
+    const IS_MIRROR = location.hostname.endsWith('.github.io');
+    document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        category: document.getElementById('category').value,
+        message: document.getElementById('message').value
+      };
+      
+      if (IS_MIRROR) {
+        await fetch('https://self-evolving-website.netlify.app/.netlify/functions/post-feedback', {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(data)
+        });
+        alert('Thank you! Your feedback has been submitted. The AI agent will review it soon.');
+        document.getElementById('feedbackForm').reset();
+        return;
+      }
+
+      const res = await fetch('/.netlify/functions/post-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      
+      const result = await res.json();
+      if (result.success) {
+        alert('Thank you! Your feedback has been submitted. The AI agent will review it soon.');
+        document.getElementById('feedbackForm').reset();
+      } else {
+        alert('Error: ' + result.error);
+      }
+    });
+  </script>
+  <script>
+    (function(){
+      const canvas = document.getElementById('snakeCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const grid = 20;
+      const cells = canvas.width / grid;
+      let snake, dir, nextDir, food, score, timer, running;
+      let best = Number(localStorage.getItem('snakeBest') || 0);
+      document.getElementById('snakeBest').textContent = best;
+
+      function reset() {
+        snake = [{x: 10, y: 10}];
+        dir = {x: 0, y: 0};
+        nextDir = {x: 0, y: 0};
+        score = 0;
+        running = false;
+        document.getElementById('snakeScore').textContent = 0;
+        placeFood();
+        draw();
+      }
+
+      function placeFood() {
+        do {
+          food = {x: Math.floor(Math.random() * cells), y: Math.floor(Math.random() * cells)};
+        } while (snake.some(s => s.x === food.x && s.y === food.y));
+      }
+
+      function draw() {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+        for (let i = 0; i <= cells; i++) {
+          ctx.beginPath(); ctx.moveTo(i * grid, 0); ctx.lineTo(i * grid, canvas.height); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, i * grid); ctx.lineTo(canvas.width, i * grid); ctx.stroke();
+        }
+        ctx.fillStyle = '#f87171';
+        ctx.fillRect(food.x * grid + 2, food.y * grid + 2, grid - 4, grid - 4);
+        snake.forEach((s, i) => {
+          ctx.fillStyle = i === 0 ? '#6366f1' : '#818cf8';
+          ctx.fillRect(s.x * grid + 1, s.y * grid + 1, grid - 2, grid - 2);
+        });
+      }
+
+      function step() {
+        dir = nextDir;
+        if (dir.x === 0 && dir.y === 0) return;
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        if (head.x < 0 || head.x >= cells || head.y < 0 || head.y >= cells) return gameOver();
+        if (snake.some(s => s.x === head.x && s.y === head.y)) return gameOver();
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+          score++;
+          document.getElementById('snakeScore').textContent = score;
+          placeFood();
+        } else {
+          snake.pop();
+        }
+        draw();
+      }
+
+      function gameOver() {
+        clearInterval(timer);
+        running = false;
+        if (score > best) {
+          best = score;
+          localStorage.setItem('snakeBest', best);
+          document.getElementById('snakeBest').textContent = best;
+        }
+        alert('Game over! Score: ' + score);
+      }
+
+      function start() {
+        reset();
+        dir = {x: 1, y: 0};
+        nextDir = {x: 1, y: 0};
+        running = true;
+        clearInterval(timer);
+        timer = setInterval(step, 120);
+      }
+
+      function setDir(x, y) {
+        if (dir.x === -x && dir.y === -y) return;
+        nextDir = {x: x, y: y};
+      }
+
+      document.getElementById('snakeStart').addEventListener('click', start);
+
+      document.querySelectorAll('.dpad button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const d = btn.dataset.dir;
+          if (d === 'up') setDir(0, -1);
+          if (d === 'down') setDir(0, 1);
+          if (d === 'left') setDir(-1, 0);
+          if (d === 'right') setDir(1, 0);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!running) return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') { setDir(0, -1); e.preventDefault(); }
+        if (k === 'arrowdown' || k === 's') { setDir(0, 1); e.preventDefault(); }
+        if (k === 'arrowleft' || k === 'a') { setDir(-1, 0); e.preventDefault(); }
+        if (k === 'arrowright' || k === 'd') { setDir(1, 0); e.preventDefault(); }
+      });
+
+      reset();
+    })();
+  </script>
+</body>
+</html>
